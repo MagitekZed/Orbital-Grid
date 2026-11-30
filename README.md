@@ -3,7 +3,7 @@
 Every publicly tracked object in Earth orbit on one interactive 3D globe: about 33,000
 satellites, rocket bodies and pieces of debris, styled like a night-city tracking console.
 
-**Live:** https://zedtlabs.dev/orbital-grid/
+**Live:** https://zedtlabs.dev/Orbital-Grid/
 
 ## What you can do
 
