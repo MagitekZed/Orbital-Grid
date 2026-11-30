@@ -901,7 +901,8 @@ function finishLoad(){
 }
 
 // ---------- main loop ----------
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();drawHist();dirty=true}
+function resize(){const w=innerWidth,h=innerHeight;if(!w||!h)return; // zero-size window (hidden tab/frame): keep the last good aspect so the camera never goes NaN
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();drawHist();dirty=true}
 addEventListener('resize',resize);
 new ResizeObserver(()=>document.documentElement.style.setProperty('--tb',$('#timebar').offsetHeight+'px')).observe($('#timebar'));
 const tmp2=new THREE.Vector3(),tmp3=new THREE.Vector3();let last=performance.now(),lastLive=0,lastMeasure=0,lastCount=0,lastT=0,slow=0;
