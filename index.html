@@ -217,6 +217,8 @@ body.sheet #ctx,body.sheet #hint{display:none}
 #ttime{font-size:19px}
 #play{width:40px;height:40px}
 #goto{left:-48px}
+#legend.short{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;right:max(16px,env(safe-area-inset-right,0px))}
+#legend.short .key,#legend.short .sep{display:none}
 }
 /* phone on its side: one-row header and time deck, so the globe keeps some height */
 @media(max-width:899px) and (max-height:500px) and (min-width:521px){
@@ -641,11 +643,13 @@ function renderLegend(){
   const m=colorMode,names=catNames(m),c=new Array(names.length).fill(0),v=pts.geometry.attributes.aVis.array;
   objs.forEach((o,i)=>{if(v[i]>.9)c[catOf(o)]++});
   const on=names.map((_,i)=>i).filter(i=>c[i]).sort((a,b)=>c[b]-c[a]),off=names.map((_,i)=>i).filter(i=>!F[m].has(i));
-  const show=[...on.slice(0,5),...off.filter(i=>!on.slice(0,5).includes(i)).slice(0,3)],more=names.length-show.length;
+  // a short set (type, orbit class) always lists every entry in a fixed order, so toggles never move or vanish;
+  // long sets (group, owner) show the biggest visible ones plus a few hidden ones, and "+N more" opens Filters
+  const show=names.length<=6?names.map((_,i)=>i):[...on.slice(0,5),...off.filter(i=>!on.slice(0,5).includes(i)).slice(0,3)],more=names.length-show.length;
   let h=m==='type'?'':TYPES.map((t,i)=>`<span class="lg key" title="${t[0]}">${glyph(i,'#9fb0cc')}</span>`).join('')+'<span class="sep">|</span>';
   h+=show.map(i=>`<button class="lg" data-c="${i}" aria-pressed="${F[m].has(i)}" ${m==='type'?'':`style="color:${PAL[m][i]}"`}>${m==='type'?glyph(i,PAL.type[i]):'<i></i>'}<span style="color:var(--ink)">${esc(names[i])}</span></button>`).join('');
   if(more>0)h+=`<button class="lg" data-more="1"><span style="color:var(--cy)">+${more} more</span></button>`;
-  L.innerHTML=h;L.hidden=false;
+  L.innerHTML=h;L.classList.toggle('short',names.length<=6);L.hidden=false;
 }
 $('#legend').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.more){setFilters(true);return}toggleCat(colorMode,+b.dataset.c)});
 
