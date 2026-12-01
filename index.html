@@ -104,6 +104,7 @@ details[open] summary h2::before{content:"▾ "}
 .file:hover{background:rgba(70,230,255,.08)}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 #fileMsg{color:var(--am)}
+#fX{display:none}
 #info{right:max(16px,env(safe-area-inset-right,0px));top:calc(100px + env(safe-area-inset-top,0px));width:320px;max-height:calc(100% - var(--tb,84px) - 126px);overflow-y:auto;padding:16px;--edge:rgba(255,63,180,.45);scrollbar-width:thin;z-index:2}
 .ihead{display:grid;grid-template-columns:30px minmax(0,1fr) 36px;gap:10px;align-items:start}
 .ihead svg{width:28px;height:28px;margin-top:4px;overflow:visible}
@@ -197,19 +198,41 @@ dd{margin:0;text-align:right;font-family:"Share Tech Mono",monospace;font-size:1
 #ctx{top:calc(118px + env(safe-area-inset-top,0px))}
 #filters{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(var(--tb,84px) + 24px);max-height:54%}
 #info{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:auto;top:auto;bottom:calc(var(--tb,84px) + 24px);max-height:42%}
-#timebar{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"play clock speeds" "seek seek now";gap:8px 10px;padding:8px 12px}
+#timebar{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"play clock speeds now" "seek seek seek seek";gap:8px 10px;padding:8px 12px}
 .speeds{justify-content:flex-end;flex-wrap:wrap}
 .sp{min-width:38px;min-height:36px}
 #legend{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+#legend>*{flex:none}
+#legend::-webkit-scrollbar{display:none}
+.search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#results{grid-column:1/-1}
+#fX{display:block;height:auto;min-height:40px;width:40px}
 #hint{bottom:calc(var(--tb,84px) + 70px)}
 body.sheet #ctx,body.sheet #hint{display:none}
 }
 @media(max-width:520px){
-.sp{min-width:33px;padding:2px 3px;font-size:13px}
+#timebar{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"play clock now" "seek seek seek" "speeds speeds speeds";gap:4px 10px}
+.speeds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.sp{min-width:0;min-height:36px;padding:2px 3px;font-size:13px}
 #ttime{font-size:19px}
 #play{width:40px;height:40px}
 #goto{left:-48px}
 }
+/* phone on its side: one-row header and time deck, so the globe keeps some height */
+@media(max-width:899px) and (max-height:500px) and (min-width:521px){
+#top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t p b";padding-top:calc(8px + env(safe-area-inset-top,0px))}
+#ctx{top:calc(64px + env(safe-area-inset-top,0px))}
+#timebar{grid-template-columns:auto auto minmax(0,1fr) auto auto;grid-template-areas:"play clock seek speeds now";padding:6px 12px;bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.speeds{flex-wrap:nowrap}
+#filters,#info{top:calc(62px + env(safe-area-inset-top,0px));bottom:calc(var(--tb,84px) + 16px);max-height:none;width:min(340px,46%)}
+#filters{right:auto}
+#info{left:auto}
+}
+/* scrolling chip rows fade at an edge while there is more to see */
+.fr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent)}
+.fl{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 32px),transparent)}
+.fl.fr{-webkit-mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(to right,transparent,#000 32px,#000 calc(100% - 32px),transparent)}
+@media(pointer:coarse){.kb{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -236,6 +259,7 @@ body.sheet #ctx,body.sheet #hint{display:none}
 <aside id="filters" class="panel" aria-label="Filters">
   <div class="search">
     <input id="q" type="search" placeholder="Search name or NORAD ID" autocomplete="off" aria-label="Search objects">
+    <button class="x" id="fX" aria-label="Close filters">×</button>
     <ul id="results" hidden></ul>
   </div>
   <h2>Colour by</h2>
@@ -310,8 +334,8 @@ body.sheet #ctx,body.sheet #hint{display:none}
     <h3>Controls</h3>
     <ul>
       <li>Drag to rotate, scroll or pinch to zoom, click or tap an icon for details. Tap a legend entry to hide or show it.</li>
-      <li><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> step 10 min (<kbd>Shift</kbd> 1 h) · <kbd>1</kbd>–<kbd>5</kbd> speed · <kbd>R</kbd> reverse · <kbd>N</kbd> now</li>
-      <li><kbd>/</kbd> search · <kbd>F</kbd> filters · <kbd>T</kbd> trails · <kbd>Esc</kbd> close · <kbd>?</kbd> this help</li>
+      <li class="kb"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> step 10 min (<kbd>Shift</kbd> 1 h) · <kbd>1</kbd>–<kbd>5</kbd> speed · <kbd>R</kbd> reverse · <kbd>N</kbd> now</li>
+      <li class="kb"><kbd>/</kbd> search · <kbd>F</kbd> filters · <kbd>T</kbd> trails · <kbd>Esc</kbd> close · <kbd>?</kbd> this help</li>
     </ul>
     <h3>About the data</h3>
     <p id="helpData"></p>
@@ -605,6 +629,10 @@ const fPanel=$('#filters'),fBtn=$('#btnFilters'),info=$('#info');
 const sheets=()=>document.body.classList.toggle('sheet',!fPanel.hidden||!info.hidden);
 const setFilters=on=>{fPanel.hidden=!on;fBtn.setAttribute('aria-pressed',on);sheets();if(on)dismissHint();if(on&&innerWidth<900&&sel>=0)select(-1);renderLegend();if(on)requestAnimationFrame(drawHist)};
 fBtn.onclick=()=>setFilters(fPanel.hidden);
+$('#fX').onclick=()=>setFilters(false);
+// fade the edge of a horizontally scrolling chip row while more chips are hidden past it
+[$('#presets'),$('#legend')].forEach(el=>{const f=()=>{const m=el.scrollWidth-el.clientWidth;el.classList.toggle('fl',m>2&&el.scrollLeft>2);el.classList.toggle('fr',m>2&&el.scrollLeft<m-2)};
+  el.addEventListener('scroll',f,{passive:true});new ResizeObserver(f).observe(el);new MutationObserver(f).observe(el,{childList:true})});
 if(innerWidth<900)setFilters(false);
 
 // legend strip (doubles as a filter) when the rail is closed
@@ -722,8 +750,12 @@ const labelsEl=$('#labels');
 function mkLabel(color){const el=document.createElement('div');el.className='lbl';el.style.color=color;el.hidden=true;labelsEl.appendChild(el);return{el,on:false,pos:new THREE.Vector3()}}
 const siteLbl=mkLabel('#ffffff'),geoLbl=mkLabel('#ffd23f');geoLbl.el.textContent='GEO belt · 35,786 km';
 function frameObj(o){const uT=simT-BASE,p=posAt(o,uT,new THREE.Vector3()),p2=posAt(o,uT+20,new THREE.Vector3()),n=p.clone().cross(p2).normalize();
-  const d=p.clone().normalize().multiplyScalar(Math.cos(.7)).add(n.multiplyScalar(Math.sin(.7))).normalize();
-  flyTo(d.multiplyScalar(Math.max(2.6,Math.min(40,o.a*(1+o.ee)*2.2))))}
+  const D=Math.max(2.6,Math.min(40,o.a*(1+o.ee)*2.2)),r=p.length();let a=.7;
+  // keep the object inside the open gap between panels: swing the camera toward overhead until it fits
+  {measureOffset();const half=Math.min(gap.R-gap.L,gap.B-gap.T)*.32,maxTan=half/((innerHeight/2)/Math.tan(camera.fov*D2R/2));
+    while(a>.04&&r*Math.sin(a)/(D-r*Math.cos(a))>maxTan)a-=.03}
+  const d=p.clone().normalize().multiplyScalar(Math.cos(a)).add(n.multiplyScalar(Math.sin(a))).normalize();
+  flyTo(d.multiplyScalar(D))}
 function select(i,fly){
   sel=i;follow=false;controls.enableRotate=true;
   if(i<0){info.hidden=true;sheets();[selRet,orbitLine,ground,nadir,sitePin].forEach(m=>m.visible=false);siteLbl.on=false;$('#arrow').hidden=true;satrec=null;renderLegend();drawHist();dirty=true;
@@ -753,22 +785,27 @@ function occluded(p){const c=camera.position,dx=p.x-c.x,dy=p.y-c.y,dz=p.z-c.z,dd
 const tmpL=new THREE.Vector3();
 function placeLabel(L,W,H){if(!L.on||occluded(L.pos)){L.el.hidden=true;return}tmpL.copy(L.pos).project(camera);
   if(tmpL.z>1||Math.abs(tmpL.x)>.98||Math.abs(tmpL.y)>.98){L.el.hidden=true;return}
-  L.el.hidden=false;const sx=(tmpL.x+1)/2*W,w=L.el.offsetWidth,x=sx+10+w>W-8?sx-10-w:sx+10;
+  L.el.hidden=false;const sx=(tmpL.x+1)/2*W,w=L.el.offsetWidth,lo=gap.L+8,hi=Math.min(W,gap.R)-8,x=Math.max(lo,Math.min(hi-w,sx+10+w>hi?sx-10-w:sx+10));
   L.el.style.transform=`translate(${x.toFixed(0)}px,${((1-tmpL.y)/2*H-8).toFixed(0)}px)`}
 const arrow=$('#arrow');
+// points to the selection when it is off screen or under a panel; stays inside the open gap between panels
 function placeArrow(p,W,H){tmpL.copy(p).project(camera);let x=tmpL.x,y=tmpL.y;const behind=tmpL.z>1;if(behind){x=-x;y=-y}
-  if(!behind&&Math.abs(x)<=.97&&Math.abs(y)<=.97){arrow.hidden=true;return}
-  const ang=Math.atan2(-y,x),rx=W/2-40,ry=H/2-120,s=1/Math.max(Math.abs(Math.cos(ang))/rx,Math.abs(Math.sin(ang))/ry);
-  arrow.hidden=false;arrow.style.transform=`translate(${(W/2+Math.cos(ang)*s).toFixed(0)}px,${(H/2+Math.sin(ang)*s).toFixed(0)}px) rotate(${ang}rad)`}
+  const sx=(x+1)/2*W,sy=(1-y)/2*H,g=gap;
+  if(!behind&&sx>=g.L+12&&sx<=g.R-12&&sy>=g.T+12&&sy<=g.B-12){arrow.hidden=true;return}
+  const cx=(g.L+g.R)/2,cy=(g.T+g.B)/2,ang=Math.atan2(sy-cy,sx-cx),rx=Math.max(20,(g.R-g.L)/2-28),ry=Math.max(20,(g.B-g.T)/2-24),s=1/Math.max(Math.abs(Math.cos(ang))/rx,Math.abs(Math.sin(ang))/ry);
+  arrow.hidden=false;arrow.style.transform=`translate(${(cx+Math.cos(ang)*s).toFixed(0)}px,${(cy+Math.sin(ang)*s).toFixed(0)}px) rotate(${ang}rad)`}
 
 // ---------- camera ----------
 let fly=null;
 function flyTo(target){fly={from:camera.position.clone(),to:target,t0:performance.now()}}
-let vo={x:0,y:0},voT={x:0,y:0};
+let vo={x:0,y:0},voT={x:0,y:0},gap={L:0,R:innerWidth,T:0,B:innerHeight};
 function measureOffset(){const W=innerWidth,H=innerHeight;let L=0,R=W,T=0,B=$('#timebar').getBoundingClientRect().top;
   if(W>=900){if(!fPanel.hidden)L=fPanel.getBoundingClientRect().right;if(!info.hidden)R=info.getBoundingClientRect().left;T=70}
-  else{T=110;if(!info.hidden)B=Math.min(B,info.getBoundingClientRect().top);if(!fPanel.hidden)B=Math.min(B,fPanel.getBoundingClientRect().top)}
-  voT={x:(L+R)/2-W/2,y:(T+B)/2-H/2}}
+  else{T=$('#top').getBoundingClientRect().bottom;
+    // panels are bottom sheets in portrait and side panels on a phone held sideways
+    for(const p of [info,fPanel]){if(p.hidden)continue;const r=p.getBoundingClientRect();
+      if(r.width<W*.6){if(r.left<W/2)L=Math.max(L,r.right);else R=Math.min(R,r.left)}else B=Math.min(B,r.top)}}
+  gap={L,R,T,B};voT={x:(L+R)/2-W/2,y:(T+B)/2-H/2}}
 
 // ---------- picking ----------
 const tmp=new THREE.Vector3();
@@ -933,7 +970,7 @@ function frame(now){
   if(playing||dirty||fly||moved||simT!==lastT){renderer.render(scene,camera);dirty=false;lastT=simT;
     const cd=camera.position.length();geoLbl.on=cd>9;geoRing.material.opacity=Math.min(.32,Math.max(.12,(cd-3)/30));
     geoLbl.pos.set(camera.position.x,0,camera.position.z).normalize().multiplyScalar(GEO_R).applyAxisAngle(Y,Math.PI/2);placeLabel(geoLbl,W,H);
-    if(siteLbl.on)sitePin.getWorldPosition(siteLbl.pos);placeLabel(siteLbl,W,H);
+    if(siteLbl.on)siteLbl.pos.fromBufferAttribute(sitePin.geometry.attributes.position,0).applyMatrix4(sitePin.matrixWorld);placeLabel(siteLbl,W,H);
     if(sel>=0)placeArrow(tmp2,W,H)}
   if(dt>.045)slow++;else slow=Math.max(0,slow-1);
   if(slow>90&&renderer.getPixelRatio()>1){renderer.setPixelRatio(1);U.uPix.value=1;slow=0;resize()}
@@ -970,7 +1007,7 @@ const step=t=>{$('#loadMsg').textContent=t;return new Promise(r=>setTimeout(r,0)
      const c=[];for(const l of land.coast)for(let k=0;k+3<l.length;k+=2)c.push(...llv(l[k],l[k+1],1.003),...llv(l[k+2],l[k+3],1.003));const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(c,3));
      earth.add(new THREE.LineSegments(cg,new THREE.ShaderMaterial({uniforms:U,transparent:true,vertexShader:DAYNIGHT+SURF+`gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 vC;void main(){gl_FragColor=vec4(vC,.8);}`})))}
     $('#loading').hidden=true;
-    if(!store.get('og-hint'))$('#hint').hidden=false;
+    if(!store.get('og-hint')){if(matchMedia('(pointer:coarse)').matches)$('#hint span').textContent='Drag to spin · pinch to zoom · tap any icon · try a view up top';$('#hint').hidden=false}
     const now=Date.now()/1000;
     if(now-BASE>14*DAY){simT=BASE;liveLock=false;playing=true;syncTime();ctx.dataset.stale='1';
       showCtx(`<b>Orbit data is from ${dLong(BASE)}</b>, ${fmt((now-BASE)/DAY)} days ago, so the grid opens on that date. <button class="go" id="goToday">Jump to today</button> to see it stretched forward (positions get rough).`);
